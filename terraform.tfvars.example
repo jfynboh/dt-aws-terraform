@@ -1,0 +1,157 @@
+# Copy to terraform.tfvars and fill in. Do NOT commit terraform.tfvars.
+
+# --- Dynatrace credentials -------------------------------------------------
+# Provide here, OR via TF_VAR_dynatrace_env_url / TF_VAR_dynatrace_api_token,
+# OR leave commented to use the DYNATRACE_ENV_URL / DYNATRACE_API_TOKEN env vars.
+dynatrace_env_url = "https://abc12345.live.dynatrace.com" # classic .live URL
+# dynatrace_api_token = "dt0c01...."   # SENSITIVE — prefer an env var over committing
+
+connection_name = "my-prod-east"
+aws_account_id  = "123456789012"
+
+aws_region        = "us-east-1"
+monitored_regions = ["us-east-1", "eu-central-1"] # must include us-east-1
+
+# Optional
+# monitoring_role_name     = "DynatraceMonitoringRole"
+# permissions_boundary_arn = "arn:aws:iam::123456789012:policy/my-boundary"
+# tags = { Team = "observability", Environment = "prod" }
+
+
+# --- Tag enrichment (optional) ---------------------------------------------
+# Up to 20 AWS tag keys whose values are forwarded as metric dimensions and
+# Smartscape node properties. Omit or leave empty to enrich nothing.
+# tag_enrichment_keys = ["Environment", "Team", "CostCenter", "Application"]
+
+# --- Tag filtering rules (optional) ----------------------------------------
+# Up to 10 include/exclude rules evaluated before any feature-set config.
+# condition must be "INCLUDE" or "EXCLUDE".
+# Resources matching an INCLUDE rule are monitored; those matching EXCLUDE are not.
+# Omit or leave empty to monitor all resources (no filtering).
+# tag_filtering_rules = [
+#   { key = "Monitored",    value = "true",        condition = "INCLUDE" },
+#   { key = "Environment",  value = "production",  condition = "INCLUDE" },
+#   { key = "Environment",  value = "sandbox",     condition = "EXCLUDE" },
+# ]
+
+# --- Push-based ingest (optional) ------------------------------------------
+# Requires dynatrace_ingest_token (sensitive; prefer TF_VAR_dynatrace_ingest_token).
+# By default ingest deploys to aws_region only; see ingest.tf for multi-region.
+# dynatrace_ingest_token = "dt0c01...."   # SENSITIVE — prefer an env var
+
+# Logs (Firehose)
+# logs_ingest_enabled = true
+
+# Events (EventBridge)
+# events_ingest_enabled = true
+# event_sources         = ["aws.health", "aws.ec2"]
+# event_bus_name        = "default"
+
+# Encryption (optional)
+# use_cmk     = false
+# kms_key_arn = null
+
+# Endpoint host (override only for dev/sprint environments)
+# dac_url = "da.dynatrace.com"
+
+# --- Dynatrace attribute enrichment (optional) -----------------------------
+# Maps Dynatrace enrichment label names to AWS tag values or literal strings.
+# Each entry uses exactly one of: tag_key (reads the named AWS tag at runtime)
+# or literal (hardcodes a fixed string).
+# dt_attributes_enrichment = {
+#   # Security context — read from an AWS tag on each resource
+#   "dt.security_context" = { tag_key = "SecurityClassification" }
+#
+#   # Cost allocation — read from an AWS tag on each resource
+#   "dt.cost.costcenter" = { tag_key = "CostCenter" }
+#
+#   # Product cost — tag_key reads from AWS; swap for literal for a fixed value:
+#   # "dt.cost.product" = { literal = "platform-engineering" }
+#   "dt.cost.product" = { tag_key = "Product" }
+# }
+
+# --- Advanced metric ingest — custom namespaces (optional) -----------------
+# Use for metrics NOT covered by feature sets. Two sub-cases:
+#
+#   type = "CUSTOM_AWS"  — any AWS CloudWatch metric (service Dynatrace hasn't
+#                          natively modelled, or cross-service metrics like AWS/Usage)
+#   type = "CUSTOM"      — user-instrumented CloudWatch custom metrics published
+#                          by your application via the AWS SDK
+#
+# NOTE: These metrics are NOT entity-linked and NOT enriched with cloud metadata.
+#       They are queryable via DQL and usable in custom dashboards / alerts only.
+#       They are NOT supported in notebook or dashboard metric tiles.
+#
+# Max 100 namespaces; max 100 metrics per namespace.
+#
+# custom_namespaces = [
+#
+#   # Example 1 — CUSTOM_AWS with auto-discovery (polls all metrics in namespace)
+#   {
+#     namespace              = "AWS/Usage"
+#     auto_discovery_enabled = true
+#   },
+#
+#   # Example 2 — CUSTOM_AWS with explicit metric list (auto-discovery off)
+#   {
+#     namespace              = "AWS/States"
+#     auto_discovery_enabled = false
+#     ingest_delay           = 60   # optional, seconds
+#     metrics = [
+#       {
+#         name         = "ExecutionsStarted"
+#         unit         = "Count"
+#         type         = "CUSTOM_AWS"
+#         dimensions   = ["StateMachineArn"]
+#         aggregations = ["Sum"]
+#       },
+#       {
+#         name         = "ExecutionsFailed"
+#         unit         = "Count"
+#         type         = "CUSTOM_AWS"
+#         dimensions   = ["StateMachineArn"]
+#         aggregations = ["Sum", "Maximum"]
+#       },
+#     ]
+#   },
+#
+#   # Example 3 — CUSTOM_AWS with a percentile (extended) aggregation
+#   {
+#     namespace              = "AWS/ApiGateway"
+#     auto_discovery_enabled = false
+#     metrics = [
+#       {
+#         name                   = "IntegrationLatency"
+#         unit                   = "Milliseconds"
+#         type                   = "CUSTOM_AWS"
+#         dimensions             = ["ApiName", "Stage"]
+#         aggregations           = []
+#         use_custom_aggregation = true
+#         custom_aggregation     = "p99"   # CloudWatch extended statistic
+#       },
+#     ]
+#   },
+#
+#   # Example 4 — CUSTOM user-instrumented metrics (published via AWS SDK)
+#   {
+#     namespace              = "MyApp/OrderService"
+#     auto_discovery_enabled = false
+#     metrics = [
+#       {
+#         name         = "OrdersProcessed"
+#         unit         = "Count"
+#         type         = "CUSTOM"
+#         dimensions   = ["Environment", "Region"]
+#         aggregations = ["Sum", "SampleCount"]
+#       },
+#       {
+#         name         = "OrderProcessingDuration"
+#         unit         = "Milliseconds"
+#         type         = "CUSTOM"
+#         dimensions   = ["Environment"]
+#         aggregations = ["Minimum", "Maximum"]
+#       },
+#     ]
+#   },
+# ]
+
